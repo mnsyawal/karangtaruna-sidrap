@@ -47,6 +47,9 @@ async function loadSettingsData() {
         if (s.phone) document.getElementById('phone').value = s.phone;
         if (s.facebook_url) document.getElementById('facebook_url').value = s.facebook_url;
         if (s.instagram_url) document.getElementById('instagram_url').value = s.instagram_url;
+        if (s.drive_dokumentasi_folder && document.getElementById('drive_dokumentasi_folder')) {
+            document.getElementById('drive_dokumentasi_folder').value = s.drive_dokumentasi_folder;
+        }
         if (s.footer_text) document.getElementById('footer_text').value = s.footer_text;
         
         if (s.logo_url) {
@@ -129,6 +132,7 @@ async function handleSaveSettings(e) {
                 phone: document.getElementById('phone').value,
                 facebook_url: document.getElementById('facebook_url').value,
                 instagram_url: document.getElementById('instagram_url').value,
+                drive_dokumentasi_folder: document.getElementById('drive_dokumentasi_folder') ? document.getElementById('drive_dokumentasi_folder').value.trim() : '',
                 footer_text: document.getElementById('footer_text').value,
                 
                 theme_primary: document.getElementById('theme_primary_text').value,
@@ -146,6 +150,7 @@ async function handleSaveSettings(e) {
             Swal.fire('Berhasil', res.message, 'success').then(() => {
                 
                 localStorage.removeItem('KT_CACHE_getSettings_{}');
+                localStorage.removeItem('KT_CACHE_getDokumentasi_{}');
                 loadSettingsData(); 
             });
         } else {

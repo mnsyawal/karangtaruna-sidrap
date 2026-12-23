@@ -43,26 +43,110 @@
         </div>
     </nav>
 
-    <main class="py-5">
-        <div class="container">
-            <h2 class="fw-bold text-success mb-4 text-center">Galeri Dokumentasi</h2>
-            <div class="row g-3" id="galeriContainer">
-                
-                <div class="col-6 col-md-4 col-lg-3"><div class="skeleton skeleton-img rounded-3" style="height: 250px;"></div></div>
-                <div class="col-6 col-md-4 col-lg-3"><div class="skeleton skeleton-img rounded-3" style="height: 250px;"></div></div>
-                <div class="col-6 col-md-4 col-lg-3"><div class="skeleton skeleton-img rounded-3" style="height: 250px;"></div></div>
-                <div class="col-6 col-md-4 col-lg-3"><div class="skeleton skeleton-img rounded-3" style="height: 250px;"></div></div>
+    <main class="py-4 py-md-5">
+        <div class="ig-wrapper">
+            <section class="ig-profile-header">
+                <div class="ig-avatar-ring">
+                    <div class="ig-avatar-inner">
+                        <img src="assets/img/logo.png" alt="Logo" class="cms-logo" onerror="this.onerror=null; this.src='assets/img/logo.png';">
+                    </div>
+                </div>
+                <div class="ig-profile-info">
+                    <div class="ig-title-row">
+                        <h1 class="ig-handle">Galeri Dokumentasi</h1>
+                        <i class="fa-solid fa-circle-check ig-verified" title="Galeri Resmi"></i>
+                        <button type="button" class="btn btn-sm btn-light border ms-auto" id="btnRefreshGaleri" title="Muat ulang foto terbaru">
+                            <i class="fa-solid fa-rotate"></i>
+                        </button>
+                        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary d-none" id="btnOpenDriveFolder">
+                            <i class="fa-brands fa-google-drive me-1"></i> Folder Drive
+                        </a>
+                    </div>
+                    <div class="ig-stats">
+                        <span><strong id="igTotalFoto">0</strong> foto</span>
+                        <span><strong id="igTotalAlbum">0</strong> album</span>
+                        <span class="d-none" id="igDriveStatWrap"><strong id="igDriveCount">0</strong> dari Drive</span>
+                    </div>
+                    <p class="ig-bio">
+                        <span class="fw-semibold text-dark cms-org-shortname">KT Sidrap</span> — Kumpulan dokumentasi kegiatan &amp; arsip foto dari Google Drive.
+                    </p>
+                </div>
+            </section>
+
+            <div class="ig-tabs" role="tablist">
+                <button type="button" class="ig-tab-btn active" data-filter="all">
+                    <i class="fa-solid fa-table-cells"></i> Postingan
+                </button>
+                <button type="button" class="ig-tab-btn" data-filter="drive">
+                    <i class="fa-brands fa-google-drive"></i> Google Drive
+                </button>
+            </div>
+
+            <div class="ig-album-bar d-none" id="igAlbumBar"></div>
+
+            <div class="ig-grid" id="galeriContainer">
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+                <div class="skeleton ig-skeleton"></div>
+            </div>
+
+            <div class="text-center mt-4 d-none" id="igLoadMoreWrap">
+                <button type="button" class="btn btn-outline-primary px-4 fw-semibold" id="btnLoadMore">
+                    Muat Lebih Banyak
+                </button>
             </div>
         </div>
     </main>
 
     <div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content bg-transparent border-0">
-                <div class="modal-body text-center p-0 position-relative">
-                    <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
-                    <img src="" id="lightboxImg" class="img-fluid rounded-3" alt="Dokumentasi Full">
-                    <div id="lightboxDesc" class="bg-dark text-white p-3 rounded-bottom text-start opacity-75 mt-n2">Deskripsi</div>
+        <button type="button" class="btn-close ig-lightbox-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content ig-modal-content">
+                <div class="ig-lightbox">
+                    <div class="ig-lightbox-media" id="lightboxMedia">
+                        <button type="button" class="ig-nav-btn ig-nav-prev d-none" id="btnLightboxPrev" aria-label="Sebelumnya">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <img src="" id="lightboxImg" alt="Dokumentasi">
+                        <button type="button" class="ig-nav-btn ig-nav-next d-none" id="btnLightboxNext" aria-label="Berikutnya">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="ig-lightbox-side">
+                        <div class="ig-lightbox-header">
+                            <img src="assets/img/logo.png" alt="Logo" class="ig-mini-avatar cms-logo" onerror="this.onerror=null; this.src='assets/img/logo.png';">
+                            <div class="min-w-0">
+                                <div class="fw-bold small text-dark text-truncate cms-org-shortname">KT Sidrap</div>
+                                <div class="small text-muted text-truncate" id="lightboxAlbum">Dokumentasi</div>
+                            </div>
+                            <span class="badge bg-light text-dark border ms-auto" id="lightboxCounter">1/1</span>
+                        </div>
+                        <div class="ig-lightbox-body">
+                            <h5 class="ig-lightbox-title" id="lightboxTitle">Judul Foto</h5>
+                            <p class="ig-lightbox-desc" id="lightboxDesc"></p>
+                            <div class="small text-muted d-flex flex-column gap-1">
+                                <span><i class="fa-regular fa-calendar me-1"></i> <span id="lightboxDate">-</span></span>
+                                <span id="lightboxSourceWrap"><i class="fa-brands fa-google-drive me-1"></i> <span id="lightboxSource">Google Drive</span></span>
+                            </div>
+                        </div>
+                        <div class="ig-lightbox-footer">
+                            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary flex-fill d-none" id="btnLightboxDrive">
+                                <i class="fa-brands fa-google-drive me-1"></i> Buka di Drive
+                            </a>
+                            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary" id="btnLightboxDownload" title="Unduh foto">
+                                <i class="fa-solid fa-download"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnLightboxCopy" title="Salin tautan">
+                                <i class="fa-solid fa-link"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

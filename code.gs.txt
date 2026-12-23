@@ -205,10 +205,163 @@ function getAdminStruktur(e) {
   return respondJSON(true, 'Data struktur admin', data);
 }
 
+function extractDriveIdGAS(rawUrl) {
+  if (!rawUrl) return '';
+  const str = rawUrl.toString().trim();
+  const patterns = [
+    /[?&]id=([a-zA-Z0-9_-]+)/,
+    /\/folders\/([a-zA-Z0-9_-]+)/,
+    /\/d\/([a-zA-Z0-9_-]+)/,
+    /^([a-zA-Z0-9_-]{18,})$/
+  ];
+  for (let i = 0; i < patterns.length; i++) {
+    const m = str.match(patterns[i]);
+    if (m && m[1]) return m[1];
+  }
+  return '';
+}
+
+function getSettingsMap() {
+  const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('SETTINGS');
+  const map = {};
+  if (!sheet) return map;
+  const data = sheet.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    const key = data[i][0];
+    if (key && key.toString().trim() !== '') {
+      map[key] = data[i][1];
+    }
+  }
+  return map;
+}
+
+function cleanDriveFileTitle(name) {
+  return (name || 'Dokumentasi')
+    .toString()
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || 'Dokumentasi';
+}
+
+function isSystemDriveFile(name) {
+  const upper = (name || '').toString().toUpperCase();
+  return upper.startsWith('STR_') || upper.startsWith('LOGO_WEB_') || upper.startsWith('HERO_BG_');
+}
+
+function collectDriveImagesFromFolder(folder, albumName, excludedIds, targetList) {
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const file = files.next();
+    if (file.isTrashed()) continue;
+    const mime = file.getMimeType() || '';
+    if (!mime.startsWith('image/')) continue;
+
+    const fileId = file.getId();
+    if (excludedIds[fileId]) continue;
+
+    const fileName = file.getName() || '';
+    if (isSystemDriveFile(fileName)) continue;
+
+    const createdDate = file.getDateCreated();
+    const isoDate = createdDate ? createdDate.toISOString() : new Date().toISOString();
+
+    targetList.push({
+      id: 'DRV-' + fileId,
+      drive_id: fileId,
+      album: albumName || 'Google Drive',
+      judul: cleanDriveFileTitle(fileName),
+      deskripsi: file.getDescription() || '',
+      tanggal: isoDate.split('T')[0],
+      tahun: isoDate.substring(0, 4),
+      gambar: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1000',
+      drive_url: 'https://drive.google.com/file/d/' + fileId + '/view',
+      status: 'published',
+      source: 'drive',
+      created_at: isoDate
+    });
+    excludedIds[fileId] = true;
+  }
+}
+
 function getDokumentasi(e) {
-  let data = getSheetData('DOKUMENTASI').filter(item => (item.status || '').toLowerCase() === 'published');
-  data.sort((a, b) => (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0));
-  return respondJSON(true, 'Data dokumentasi', data);
+  const allSheetDocs = getSheetData('DOKUMENTASI');
+  const excludedIds = {};
+
+  allSheetDocs.forEach(item => {
+    const fid = extractDriveIdGAS(item.gambar);
+    if (fid) excludedIds[fid] = true;
+  });
+
+  const publishedSheet = allSheetDocs
+    .filter(item => (item.status || '').toLowerCase() === 'published')
+    .map(item => {
+      const fid = extractDriveIdGAS(item.gambar);
+      return Object.assign({}, item, {
+        drive_id: fid || '',
+        drive_url: fid ? ('https://drive.google.com/file/d/' + fid + '/view') : '',
+        source: 'sheet'
+      });
+    });
+
+  let drivePhotos = [];
+  let folderId = CONFIG.FOLDER_DOKUMENTASI_ID;
+  let customFolderUsed = false;
+  let driveFolderUrl = '';
+
+  try {
+    const settings = getSettingsMap();
+    const configuredFolder = settings.drive_dokumentasi_folder ? extractDriveIdGAS(settings.drive_dokumentasi_folder) : '';
+    if (configuredFolder) {
+      folderId = configuredFolder;
+      customFolderUsed = (configuredFolder !== CONFIG.FOLDER_DOKUMENTASI_ID);
+    }
+
+    if (!customFolderUsed) {
+      getSheetData('STRUKTUR').forEach(s => {
+        const fid = extractDriveIdGAS(s.foto);
+        if (fid) excludedIds[fid] = true;
+      });
+      const logoId = extractDriveIdGAS(settings.logo_url);
+      if (logoId) excludedIds[logoId] = true;
+      const heroId = extractDriveIdGAS(settings.hero_bg_image);
+      if (heroId) excludedIds[heroId] = true;
+    }
+
+    if (folderId) {
+      const rootFolder = DriveApp.getFolderById(folderId);
+      driveFolderUrl = 'https://drive.google.com/drive/folders/' + folderId;
+      collectDriveImagesFromFolder(rootFolder, 'Google Drive', excludedIds, drivePhotos);
+
+      const subFolders = rootFolder.getFolders();
+      let subCount = 0;
+      while (subFolders.hasNext() && subCount < 30) {
+        const sub = subFolders.next();
+        if (sub.isTrashed()) continue;
+        collectDriveImagesFromFolder(sub, sub.getName(), excludedIds, drivePhotos);
+        subCount++;
+      }
+    }
+  } catch (err) {
+    console.error('[DRIVE DOKUMENTASI ERROR] ' + err.toString());
+  }
+
+  const combined = publishedSheet.concat(drivePhotos);
+  combined.sort((a, b) => (new Date(b.created_at || b.tanggal).getTime() || 0) - (new Date(a.created_at || a.tanggal).getTime() || 0));
+
+  const albumSet = {};
+  combined.forEach(item => {
+    const alb = (item.album || 'Dokumentasi').toString().trim();
+    if (alb) albumSet[alb] = true;
+  });
+
+  return respondJSON(true, 'Data dokumentasi', combined, null, null, {
+    total: combined.length,
+    sheet_count: publishedSheet.length,
+    drive_count: drivePhotos.length,
+    albums: Object.keys(albumSet).length,
+    drive_folder_url: driveFolderUrl
+  });
 }
 
 function getAdminDokumentasi(e) {
@@ -668,11 +821,12 @@ function uploadFile(base64Data, filename, folderId) {
   }
 }
 
-function respondJSON(success, message, data = null, pagination = null, errorCode = null) {
+function respondJSON(success, message, data = null, pagination = null, errorCode = null, meta = null) {
   const res = { success, message };
   if (data) res.data = data;
   if (pagination) res.pagination = pagination;
   if (errorCode) res.error_code = errorCode;
+  if (meta) res.meta = meta;
   return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
 }
 

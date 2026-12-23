@@ -6,29 +6,37 @@ const APP_CONFIG = {
     CACHE_TIME_MINUTES: 10 
 };
 
-function getImageUrl(rawUrl) {
+function extractDriveFileId(rawUrl) {
+    if (!rawUrl) return '';
+    const url = rawUrl.toString().trim();
+    const patterns = [
+        /[?&]id=([a-zA-Z0-9_-]+)/,
+        /\/d\/([a-zA-Z0-9_-]+)/,
+        /\/file\/d\/([a-zA-Z0-9_-]+)/
+    ];
+    for (const pattern of patterns) {
+        const match = url.match(pattern);
+        if (match && match[1]) return match[1];
+    }
+    return '';
+}
+
+function getDriveFallbackUrl(rawUrl, size = 'w800') {
+    const fileId = extractDriveFileId(rawUrl);
+    if (!fileId) return getPlaceholderImage('No Image');
+    return `https://lh3.googleusercontent.com/d/${fileId}=${size}`;
+}
+
+function getImageUrl(rawUrl, size = 'w1000') {
     if (!rawUrl || rawUrl.toString().trim() === '') {
         return getPlaceholderImage('No Image');
     }
 
     const url = rawUrl.toString().trim();
+    const fileId = extractDriveFileId(url);
 
-    if (url.includes('drive.google.com/thumbnail')) {
-        return url;
-    }
-
-    if (url.includes('drive.google.com/uc') && url.includes('id=')) {
-        const match = url.match(/[?&]id=([^&]+)/);
-        if (match && match[1]) {
-            return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w1000';
-        }
-    }
-
-    if (url.includes('drive.google.com/file/d/')) {
-        const match = url.match(/\/d\/([^/]+)/);
-        if (match && match[1]) {
-            return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w1000';
-        }
+    if (fileId && (url.includes('drive.google.com') || url.includes('googleusercontent.com'))) {
+        return `https://drive.google.com/thumbnail?id=${fileId}&sz=${size}`;
     }
 
     if (url.startsWith('http://') || url.startsWith('https://')) {
