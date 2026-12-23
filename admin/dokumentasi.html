@@ -100,27 +100,52 @@ checkAuth();
                             </div>
 
                             <div class="row">
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label fw-bold small">Tanggal Kegiatan *</label>
                                     <input type="date" id="tanggal" class="form-control" required>
                                 </div>
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label fw-bold small">Status Publikasi *</label>
                                     <select id="status" class="form-select">
                                         <option value="published">Published (Tampil di Web)</option>
                                         <option value="draft">Draft (Sembunyikan)</option>
                                     </select>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label fw-bold small">Upload Foto (Wajib jika baru) *</label>
-                                    <input type="file" id="gambarInput" class="form-control" accept="image/jpeg, image/png">
-                                    <small class="text-muted">Format: JPG/PNG. Maks 2MB.</small>
+                            </div>
+
+                            <div class="border rounded-3 p-3 bg-light mb-3">
+                                <h6 class="fw-bold small text-success mb-3">
+                                    <i class="fa-brands fa-google-drive me-1"></i> Sumber Foto &amp; Link Album Google Drive
+                                </h6>
+
+                                <div class="row g-3 align-items-start">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Upload Foto / Cover (JPG/PNG)</label>
+                                        <input type="file" id="gambarInput" class="form-control" accept="image/jpeg, image/png">
+                                        <small class="text-muted">Maks 2MB. Opsional jika Anda mengisi link foto/folder Drive.</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold small">Atau Link Foto Google Drive (Opsional)</label>
+                                        <input type="url" id="gambarDriveUrl" class="form-control" placeholder="https://drive.google.com/file/d/.../view">
+                                        <small class="text-muted">Alternatif tanpa upload file langsung.</small>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-bold small">Link Google Drive Album / Folder (Opsional)</label>
+                                        <input type="url" id="album_drive_url" class="form-control" placeholder="https://drive.google.com/drive/folders/...">
+                                        <small class="text-muted">Tautkan album ini ke folder Google Drive (setel berbagi ke "Siapa saja yang memiliki link - Pelihat"). Foto di dalam folder akan otomatis tampil pada grid Instagram album ini.</small>
+                                    </div>
+                                    <div class="col-12 d-none" id="previewGambarWrap">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img id="previewGambar" src="" alt="Preview Foto" class="rounded border bg-white" style="width: 96px; height: 96px; object-fit: cover;">
+                                            <small class="text-muted">Pratinjau foto cover</small>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="mb-4">
                                 <label class="form-label fw-bold small">Deskripsi (Opsional)</label>
-                                <textarea id="deskripsi" class="form-control" rows="3" placeholder="Ceritakan sedikit tentang foto ini..."></textarea>
+                                <textarea id="deskripsi" class="form-control" rows="3" placeholder="Ceritakan sedikit tentang foto atau album ini..."></textarea>
                             </div>
 
                             <button type="submit" class="btn btn-success fw-bold px-4" id="btnSaveDokumentasi"><i class="fa-solid fa-save me-1"></i> Simpan Foto</button>

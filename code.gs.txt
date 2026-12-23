@@ -249,7 +249,47 @@ function isSystemDriveFile(name) {
   return upper.startsWith('STR_') || upper.startsWith('LOGO_WEB_') || upper.startsWith('HERO_BG_');
 }
 
-function collectDriveImagesFromFolder(folder, albumName, excludedIds, targetList) {
+function ensureSheetColumns(sheetName, requiredCols) {
+  const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(sheetName);
+  if (!sheet) return;
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  requiredCols.forEach(col => {
+    if (headers.indexOf(col) === -1) {
+      headers.push(col);
+      sheet.getRange(1, headers.length).setValue(col);
+    }
+  });
+}
+
+function normalizeDriveImageUrlGAS(rawUrl) {
+  if (!rawUrl) return '';
+  const url = rawUrl.toString().trim();
+  const fid = extractDriveIdGAS(url);
+  if (fid && (url.indexOf('drive.google.com') !== -1 || url.indexOf('googleusercontent.com') !== -1)) {
+    return 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1000';
+  }
+  return url;
+}
+
+function getFirstDriveImageInFolder(folderUrl) {
+  try {
+    const folderId = extractDriveIdGAS(folderUrl);
+    if (!folderId || (folderUrl || '').toString().indexOf('/folders/') === -1) return '';
+    const folder = DriveApp.getFolderById(folderId);
+    const files = folder.getFiles();
+    while (files.hasNext()) {
+      const file = files.next();
+      if (file.isTrashed()) continue;
+      if ((file.getMimeType() || '').startsWith('image/')) {
+        return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';
+      }
+    }
+  } catch (e) {}
+  return '';
+}
+
+function collectDriveImagesFromFolder(folder, albumName, excludedIds, targetList, albumDriveUrl, defaultDesc) {
   const files = folder.getFiles();
   while (files.hasNext()) {
     const file = files.next();
@@ -270,8 +310,9 @@ function collectDriveImagesFromFolder(folder, albumName, excludedIds, targetList
       id: 'DRV-' + fileId,
       drive_id: fileId,
       album: albumName || 'Google Drive',
+      album_drive_url: albumDriveUrl || ('https://drive.google.com/drive/folders/' + folder.getId()),
       judul: cleanDriveFileTitle(fileName),
-      deskripsi: file.getDescription() || '',
+      deskripsi: file.getDescription() || defaultDesc || '',
       tanggal: isoDate.split('T')[0],
       tahun: isoDate.substring(0, 4),
       gambar: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1000',
@@ -287,6 +328,7 @@ function collectDriveImagesFromFolder(folder, albumName, excludedIds, targetList
 function getDokumentasi(e) {
   const allSheetDocs = getSheetData('DOKUMENTASI');
   const excludedIds = {};
+  const albumFolders = {};
 
   allSheetDocs.forEach(item => {
     const fid = extractDriveIdGAS(item.gambar);
@@ -297,7 +339,13 @@ function getDokumentasi(e) {
     .filter(item => (item.status || '').toLowerCase() === 'published')
     .map(item => {
       const fid = extractDriveIdGAS(item.gambar);
+      const albName = (item.album || 'Dokumentasi').toString().trim();
+      const albDrive = (item.album_drive_url || '').toString().trim();
+      if (albDrive && !albumFolders[albName]) {
+        albumFolders[albName] = albDrive;
+      }
       return Object.assign({}, item, {
+        album_drive_url: albDrive,
         drive_id: fid || '',
         drive_url: fid ? ('https://drive.google.com/file/d/' + fid + '/view') : '',
         source: 'sheet'
@@ -308,6 +356,7 @@ function getDokumentasi(e) {
   let folderId = CONFIG.FOLDER_DOKUMENTASI_ID;
   let customFolderUsed = false;
   let driveFolderUrl = '';
+  const scannedFolderIds = {};
 
   try {
     const settings = getSettingsMap();
@@ -331,15 +380,39 @@ function getDokumentasi(e) {
     if (folderId) {
       const rootFolder = DriveApp.getFolderById(folderId);
       driveFolderUrl = 'https://drive.google.com/drive/folders/' + folderId;
-      collectDriveImagesFromFolder(rootFolder, 'Google Drive', excludedIds, drivePhotos);
+      scannedFolderIds[folderId] = true;
+      collectDriveImagesFromFolder(rootFolder, 'Google Drive', excludedIds, drivePhotos, driveFolderUrl, '');
 
       const subFolders = rootFolder.getFolders();
       let subCount = 0;
       while (subFolders.hasNext() && subCount < 30) {
         const sub = subFolders.next();
         if (sub.isTrashed()) continue;
-        collectDriveImagesFromFolder(sub, sub.getName(), excludedIds, drivePhotos);
+        const subUrl = 'https://drive.google.com/drive/folders/' + sub.getId();
+        scannedFolderIds[sub.getId()] = true;
+        if (!albumFolders[sub.getName()]) {
+          albumFolders[sub.getName()] = subUrl;
+        }
+        collectDriveImagesFromFolder(sub, sub.getName(), excludedIds, drivePhotos, subUrl, '');
         subCount++;
+      }
+    }
+
+    let extraCount = 0;
+    for (let i = 0; i < publishedSheet.length && extraCount < 10; i++) {
+      const row = publishedSheet[i];
+      const rawAlbUrl = (row.album_drive_url || '').toString().trim();
+      if (!rawAlbUrl || rawAlbUrl.indexOf('/folders/') === -1) continue;
+      const albFid = extractDriveIdGAS(rawAlbUrl);
+      if (!albFid || scannedFolderIds[albFid]) continue;
+      try {
+        const albFolder = DriveApp.getFolderById(albFid);
+        const albUrl = 'https://drive.google.com/drive/folders/' + albFid;
+        scannedFolderIds[albFid] = true;
+        collectDriveImagesFromFolder(albFolder, row.album || albFolder.getName(), excludedIds, drivePhotos, albUrl, row.deskripsi || '');
+        extraCount++;
+      } catch (albErr) {
+        console.error('[ALBUM DRIVE ERROR] ' + albErr.toString());
       }
     }
   } catch (err) {
@@ -360,7 +433,8 @@ function getDokumentasi(e) {
     sheet_count: publishedSheet.length,
     drive_count: drivePhotos.length,
     albums: Object.keys(albumSet).length,
-    drive_folder_url: driveFolderUrl
+    drive_folder_url: driveFolderUrl,
+    album_folders: albumFolders
   });
 }
 
@@ -504,23 +578,37 @@ function deleteArsip(data, user) {
 }
 
 function createDokumentasi(data, user) {
+  ensureSheetColumns('DOKUMENTASI', ['album_drive_url']);
+  const albumDriveUrl = (data.album_drive_url || '').toString().trim();
   let imageUrl = '';
-  if (data.imageBase64) imageUrl = uploadFile(data.imageBase64, 'DOK_' + new Date().getTime(), CONFIG.FOLDER_DOKUMENTASI_ID);
+  if (data.imageBase64) {
+    imageUrl = uploadFile(data.imageBase64, 'DOK_' + new Date().getTime(), CONFIG.FOLDER_DOKUMENTASI_ID);
+  } else if (data.gambar) {
+    imageUrl = normalizeDriveImageUrlGAS(data.gambar);
+  } else if (albumDriveUrl) {
+    imageUrl = getFirstDriveImageInFolder(albumDriveUrl);
+  }
   const id = 'DOK-' + new Date().getTime();
   const now = new Date().toISOString();
   insertRow('DOKUMENTASI', {
-    id: id, album: data.album, judul: data.judul, deskripsi: data.deskripsi,
-    tanggal: data.tanggal, tahun: data.tahun, gambar: imageUrl || data.gambar || '', status: data.status, created_at: now
+    id: id, album: data.album, album_drive_url: albumDriveUrl, judul: data.judul, deskripsi: data.deskripsi,
+    tanggal: data.tanggal, tahun: data.tahun, gambar: imageUrl, status: data.status, created_at: now
   });
   insertLog(user.id, user.username, 'CREATE', 'DOKUMENTASI', id);
   return respondJSON(true, 'Dokumentasi ditambahkan.');
 }
 
 function updateDokumentasi(data, user) {
-  let imageUrl = data.gambar;
-  if (data.imageBase64) imageUrl = uploadFile(data.imageBase64, 'DOK_Upd_' + new Date().getTime(), CONFIG.FOLDER_DOKUMENTASI_ID);
+  ensureSheetColumns('DOKUMENTASI', ['album_drive_url']);
+  const albumDriveUrl = (data.album_drive_url || '').toString().trim();
+  let imageUrl = data.gambar ? normalizeDriveImageUrlGAS(data.gambar) : '';
+  if (data.imageBase64) {
+    imageUrl = uploadFile(data.imageBase64, 'DOK_Upd_' + new Date().getTime(), CONFIG.FOLDER_DOKUMENTASI_ID);
+  } else if (!imageUrl && albumDriveUrl) {
+    imageUrl = getFirstDriveImageInFolder(albumDriveUrl);
+  }
   updateRow('DOKUMENTASI', data.id, {
-    album: data.album, judul: data.judul, deskripsi: data.deskripsi, tanggal: data.tanggal,
+    album: data.album, album_drive_url: albumDriveUrl, judul: data.judul, deskripsi: data.deskripsi, tanggal: data.tanggal,
     tahun: data.tahun, gambar: imageUrl, status: data.status
   });
   insertLog(user.id, user.username, 'UPDATE', 'DOKUMENTASI', data.id);

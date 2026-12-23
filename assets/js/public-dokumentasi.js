@@ -1,5 +1,6 @@
 let allPhotos = [];
 let filteredPhotos = [];
+let albumFoldersMap = {};
 let activeFilter = 'all';
 let activeAlbum = 'ALL';
 let visibleCount = 24;
@@ -139,6 +140,18 @@ function updateStats(meta) {
     const driveEl = document.getElementById('igDriveCount');
     const folderBtn = document.getElementById('btnOpenDriveFolder');
 
+    albumFoldersMap = (meta && meta.album_folders && typeof meta.album_folders === 'object')
+        ? { ...meta.album_folders }
+        : {};
+
+    allPhotos.forEach(p => {
+        const alb = (p.album || 'Dokumentasi').trim();
+        const url = (p.album_drive_url || '').toString().trim();
+        if (alb && url && !albumFoldersMap[alb]) {
+            albumFoldersMap[alb] = url;
+        }
+    });
+
     const albums = new Set(allPhotos.map(p => (p.album || 'Dokumentasi').trim()).filter(Boolean));
     const driveCount = allPhotos.filter(p => Boolean(getPhotoDriveId(p))).length;
 
@@ -218,6 +231,20 @@ function applyFilters() {
     filteredPhotos = activeAlbum === 'ALL'
         ? baseList
         : baseList.filter(item => (item.album || 'Dokumentasi').trim() === activeAlbum);
+
+    const albumDriveWrap = document.getElementById('igAlbumDriveWrap');
+    const albumDriveBtn = document.getElementById('btnOpenAlbumDrive');
+    const albumDriveName = document.getElementById('igAlbumDriveName');
+    if (albumDriveWrap && albumDriveBtn && albumDriveName) {
+        const albumUrl = activeAlbum !== 'ALL' ? (albumFoldersMap[activeAlbum] || '') : '';
+        if (albumUrl && /^https?:\/\//i.test(albumUrl)) {
+            albumDriveBtn.href = albumUrl;
+            albumDriveName.textContent = activeAlbum;
+            albumDriveWrap.classList.remove('d-none');
+        } else {
+            albumDriveWrap.classList.add('d-none');
+        }
+    }
 
     renderAlbumChips();
     renderGrid();
@@ -365,6 +392,7 @@ function updateLightboxContent() {
     }
 
     const driveBtn = document.getElementById('btnLightboxDrive');
+    const albumBtn = document.getElementById('btnLightboxAlbumDrive');
     const dlBtn = document.getElementById('btnLightboxDownload');
     if (driveBtn) {
         if (driveId) {
@@ -372,6 +400,16 @@ function updateLightboxContent() {
             driveBtn.classList.remove('d-none');
         } else {
             driveBtn.classList.add('d-none');
+        }
+    }
+    if (albumBtn) {
+        const albName = (item.album || 'Dokumentasi').trim();
+        const albUrl = (item.album_drive_url || albumFoldersMap[albName] || '').toString().trim();
+        if (albUrl && /^https?:\/\//i.test(albUrl)) {
+            albumBtn.href = albUrl;
+            albumBtn.classList.remove('d-none');
+        } else {
+            albumBtn.classList.add('d-none');
         }
     }
     if (dlBtn) {
