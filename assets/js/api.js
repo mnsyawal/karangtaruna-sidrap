@@ -68,9 +68,76 @@ function getUser() {
 
 function formatTanggal(dateString) {
     if (!dateString) return "-";
-    const date = new Date(dateString);
+    const raw = dateString.toString().trim();
+    if (!raw) return "-";
+
+    let date;
+    const ymdMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (ymdMatch) {
+        date = new Date(parseInt(ymdMatch[1], 10), parseInt(ymdMatch[2], 10) - 1, parseInt(ymdMatch[3], 10));
+    } else {
+        date = new Date(raw);
+    }
+
+    if (isNaN(date.getTime())) {
+        return raw;
+    }
+
     const options = { day: 'numeric', month: 'long', year: 'numeric' };
     return date.toLocaleDateString('id-ID', options);
+}
+
+function toDateInputValue(dateString) {
+    if (!dateString) return '';
+    const raw = dateString.toString().trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function formatWaktuKegiatan(waktu, tanggal) {
+    const w = waktu ? waktu.toString().trim() : '';
+    const t = tanggal ? tanggal.toString().trim() : '';
+
+    if (w) {
+        if (/^\d{4}-\d{2}-\d{2}(?:[T\s].*)?$/.test(w)) {
+            return formatTanggal(w);
+        }
+        return w;
+    }
+
+    if (t) {
+        return formatTanggal(t);
+    }
+
+    return '-';
+}
+
+function updatePublicAuthNav() {
+    if (window.location.pathname.includes('/admin/')) return;
+    const isLoggedIn = Boolean(getToken());
+
+    document.querySelectorAll('.navbar a[href="arsip.html"]').forEach(link => {
+        if (!isLoggedIn) {
+            if (!link.querySelector('.fa-lock')) {
+                link.insertAdjacentHTML('beforeend', ' <i class="fa-solid fa-lock ms-1 small opacity-75"></i>');
+            }
+        } else {
+            const lockIcon = link.querySelector('.fa-lock');
+            if (lockIcon) lockIcon.remove();
+        }
+    });
+
+    if (isLoggedIn) {
+        document.querySelectorAll('.navbar a.btn-login').forEach(btn => {
+            btn.href = 'admin/index.html';
+            btn.innerHTML = '<i class="fa-solid fa-gauge me-1"></i> Panel Admin';
+        });
+    }
 }
 
 function escapeHtml(str) {
@@ -380,7 +447,11 @@ function hexToLight(hex, factor = 0.9) {
 }
 
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyGlobalWebSettings);
+    document.addEventListener('DOMContentLoaded', () => {
+        updatePublicAuthNav();
+        applyGlobalWebSettings();
+    });
 } else {
+    updatePublicAuthNav();
     applyGlobalWebSettings();
 }

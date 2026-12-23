@@ -56,7 +56,10 @@ checkAuth();
                             <h5 class="fw-bold mb-1">Daftar Kegiatan Organisasi</h5>
                             <p class="text-muted small mb-0">Masa Bhakti 2025-2030 (Bisa di-input oleh Admin dan User)</p>
                         </div>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-success fs-6 fw-semibold px-3 py-2 shadow-sm" id="adminTotalKegiatanBadge">
+                                Total: <span id="adminTotalKegiatanCount">0</span> Kegiatan
+                            </span>
                             <button class="btn btn-success fw-bold" onclick="showForm()">
                                 <i class="fa-solid fa-plus me-1"></i> Tambah Kegiatan
                             </button>

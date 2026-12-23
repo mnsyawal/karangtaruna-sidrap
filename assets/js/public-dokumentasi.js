@@ -1,7 +1,6 @@
 let allPhotos = [];
 let filteredPhotos = [];
 let albumFoldersMap = {};
-let activeFilter = 'all';
 let activeAlbum = 'ALL';
 let visibleCount = 24;
 let currentLightboxIndex = 0;
@@ -13,17 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (modalEl) {
         lightboxModalInstance = new bootstrap.Modal(modalEl);
     }
-
-    document.querySelectorAll('.ig-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.ig-tab-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            activeFilter = btn.dataset.filter || 'all';
-            activeAlbum = 'ALL';
-            visibleCount = 24;
-            applyFilters();
-        });
-    });
 
     const btnRefresh = document.getElementById('btnRefreshGaleri');
     if (btnRefresh) {
@@ -136,8 +124,6 @@ function getPhotoDriveId(item) {
 function updateStats(meta) {
     const totalEl = document.getElementById('igTotalFoto');
     const albumEl = document.getElementById('igTotalAlbum');
-    const driveWrap = document.getElementById('igDriveStatWrap');
-    const driveEl = document.getElementById('igDriveCount');
     const folderBtn = document.getElementById('btnOpenDriveFolder');
 
     albumFoldersMap = (meta && meta.album_folders && typeof meta.album_folders === 'object')
@@ -153,19 +139,9 @@ function updateStats(meta) {
     });
 
     const albums = new Set(allPhotos.map(p => (p.album || 'Dokumentasi').trim()).filter(Boolean));
-    const driveCount = allPhotos.filter(p => Boolean(getPhotoDriveId(p))).length;
 
     if (totalEl) totalEl.innerText = allPhotos.length;
     if (albumEl) albumEl.innerText = albums.size;
-
-    if (driveWrap && driveEl) {
-        if (driveCount > 0) {
-            driveEl.innerText = driveCount;
-            driveWrap.classList.remove('d-none');
-        } else {
-            driveWrap.classList.add('d-none');
-        }
-    }
 
     if (folderBtn) {
         if (meta && meta.drive_folder_url) {
@@ -178,9 +154,6 @@ function updateStats(meta) {
 }
 
 function getBaseList() {
-    if (activeFilter === 'drive') {
-        return allPhotos.filter(item => Boolean(getPhotoDriveId(item)));
-    }
     return allPhotos;
 }
 
@@ -383,13 +356,6 @@ function updateLightboxContent() {
 
     document.getElementById('lightboxDate').textContent = item.tanggal ? formatTanggal(item.tanggal) : '-';
     document.getElementById('lightboxCounter').textContent = `${currentLightboxIndex + 1}/${filteredPhotos.length}`;
-
-    const sourceEl = document.getElementById('lightboxSource');
-    const sourceWrap = document.getElementById('lightboxSourceWrap');
-    if (sourceEl && sourceWrap) {
-        sourceEl.textContent = driveId ? 'Google Drive' : 'Galeri Web';
-        sourceWrap.classList.remove('d-none');
-    }
 
     const driveBtn = document.getElementById('btnLightboxDrive');
     const albumBtn = document.getElementById('btnLightboxAlbumDrive');

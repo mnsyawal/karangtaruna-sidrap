@@ -29,7 +29,7 @@ function handleRequest(e, method) {
       switch (action) {
         case 'getBerita': return getBerita(e);
         case 'getBeritaById': return getBeritaById(e);
-        case 'getArsip': return getArsip(e);
+        case 'getArsip': return requireAuth(e, ['ADMIN', 'USER'], () => getArsip(e));
         case 'getStruktur': return getStruktur(e);
         case 'getKegiatan': return getKegiatan(e);
         case 'getDokumentasi': return getDokumentasi(e);
@@ -444,15 +444,28 @@ function getAdminDokumentasi(e) {
   return respondJSON(true, 'Data dokumentasi admin', data);
 }
 
+function normalizeKegiatanRow(item) {
+  const tz = Session.getScriptTimeZone() || 'Asia/Makassar';
+  const row = Object.assign({}, item);
+  if (row.tanggal instanceof Date) {
+    row.tanggal = Utilities.formatDate(row.tanggal, tz, 'yyyy-MM-dd');
+  }
+  if (row.waktu instanceof Date) {
+    row.waktu = Utilities.formatDate(row.waktu, tz, 'yyyy-MM-dd');
+  }
+  return row;
+}
+
 function getKegiatan(e) {
-  let data = getSheetData('KEGIATAN');
+  let data = getSheetData('KEGIATAN').map(normalizeKegiatanRow);
   const search = (e.parameter.search || '').toLowerCase();
   if (search) {
     data = data.filter(item => 
-      (item.jenis_kegiatan || '').toLowerCase().includes(search) ||
-      (item.pic || '').toLowerCase().includes(search) ||
-      (item.keterangan || '').toLowerCase().includes(search) ||
-      (item.waktu || '').toLowerCase().includes(search)
+      (item.jenis_kegiatan || '').toString().toLowerCase().includes(search) ||
+      (item.pic || '').toString().toLowerCase().includes(search) ||
+      (item.keterangan || '').toString().toLowerCase().includes(search) ||
+      (item.waktu || '').toString().toLowerCase().includes(search) ||
+      (item.lokasi || '').toString().toLowerCase().includes(search)
     );
   }
   data.sort((a, b) => (new Date(b.tanggal || b.created_at).getTime() || 0) - (new Date(a.tanggal || a.created_at).getTime() || 0));
@@ -460,7 +473,7 @@ function getKegiatan(e) {
 }
 
 function getAdminKegiatan(e) {
-  let data = getSheetData('KEGIATAN');
+  let data = getSheetData('KEGIATAN').map(normalizeKegiatanRow);
   data.sort((a, b) => (new Date(b.tanggal || b.created_at).getTime() || 0) - (new Date(a.tanggal || a.created_at).getTime() || 0));
   return respondJSON(true, 'Data kegiatan admin', data);
 }

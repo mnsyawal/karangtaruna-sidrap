@@ -1,4 +1,3 @@
-
 let semuaKegiatan = [];
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -30,8 +29,10 @@ async function loadKegiatan() {
 
     if (res && res.success && Array.isArray(res.data)) {
         semuaKegiatan = res.data;
-        renderTableKegiatan(semuaKegiatan);
+        renderTableKegiatan(semuaKegiatan, false);
     } else {
+        semuaKegiatan = [];
+        updateTotalKegiatan(0, 0, false);
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" class="text-center py-4 text-muted">
@@ -42,13 +43,34 @@ async function loadKegiatan() {
     }
 }
 
-function renderTableKegiatan(data) {
+function updateTotalKegiatan(shownCount, totalCount, isFiltered) {
+    const badgeEl = document.getElementById('totalKegiatanBadge');
+    const footEl = document.getElementById('totalKegiatanFoot');
+
+    if (badgeEl) {
+        if (isFiltered) {
+            badgeEl.innerHTML = `<i class="fa-solid fa-calendar-check me-1"></i> Menampilkan: <span id="totalKegiatanCount">${shownCount}</span> dari ${totalCount} Kegiatan`;
+        } else {
+            badgeEl.innerHTML = `<i class="fa-solid fa-calendar-check me-1"></i> Total: <span id="totalKegiatanCount">${totalCount}</span> Kegiatan`;
+        }
+    }
+
+    if (footEl) {
+        footEl.textContent = isFiltered
+            ? `${shownCount} dari ${totalCount} Kegiatan`
+            : `${totalCount} Kegiatan`;
+    }
+}
+
+function renderTableKegiatan(data, isFiltered = false) {
     const tbody = document.getElementById('tableKegiatanBody');
     if (!tbody) return;
 
     tbody.innerHTML = '';
+    const list = Array.isArray(data) ? data : [];
+    updateTotalKegiatan(list.length, semuaKegiatan.length, isFiltered);
 
-    if (!data || data.length === 0) {
+    if (list.length === 0) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" class="text-center py-4 text-muted">
@@ -59,9 +81,9 @@ function renderTableKegiatan(data) {
         return;
     }
 
-    data.forEach((item, index) => {
+    list.forEach((item, index) => {
         const no = index + 1;
-        const waktuTeks = item.waktu || (item.tanggal ? formatTanggal(item.tanggal) : '-');
+        const waktuTeks = escapeHtml(formatWaktuKegiatan(item.waktu, item.tanggal));
         const jenisKegiatan = escapeHtml(item.jenis_kegiatan || '-');
         const keterangan = escapeHtml(item.keterangan || '-');
         const pic = escapeHtml(item.pic || '-');
@@ -83,7 +105,7 @@ function renderTableKegiatan(data) {
 
 function filterKegiatan(query) {
     if (!query) {
-        renderTableKegiatan(semuaKegiatan);
+        renderTableKegiatan(semuaKegiatan, false);
         return;
     }
 
@@ -91,11 +113,12 @@ function filterKegiatan(query) {
         const jenis = (item.jenis_kegiatan || '').toLowerCase();
         const ket = (item.keterangan || '').toLowerCase();
         const pic = (item.pic || '').toLowerCase();
-        const waktu = (item.waktu || '').toLowerCase();
+        const waktuFormatted = formatWaktuKegiatan(item.waktu, item.tanggal).toLowerCase();
+        const waktuRaw = (item.waktu || '').toString().toLowerCase();
         const lokasi = (item.lokasi || '').toLowerCase();
 
-        return jenis.includes(query) || ket.includes(query) || pic.includes(query) || waktu.includes(query) || lokasi.includes(query);
+        return jenis.includes(query) || ket.includes(query) || pic.includes(query) || waktuFormatted.includes(query) || waktuRaw.includes(query) || lokasi.includes(query);
     });
 
-    renderTableKegiatan(filtered);
+    renderTableKegiatan(filtered, true);
 }

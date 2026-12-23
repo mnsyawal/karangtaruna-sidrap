@@ -42,8 +42,12 @@
     <script src="../assets/js/api.js"></script>
     <script src="../assets/js/auth.js"></script>
     <script>
+const params = new URLSearchParams(window.location.search);
+const redirectParam = params.get('redirect');
+const safeRedirect = redirectParam === '../arsip.html' ? '../arsip.html' : 'index.html';
+
 if(localStorage.getItem('KT_TOKEN')) {
-            window.location.replace('index.html');
+            window.location.replace(safeRedirect);
         }
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -64,7 +68,7 @@ if(localStorage.getItem('KT_TOKEN')) {
                 
                 Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Selamat datang, ' + res.data.user.nama, timer: 1500, showConfirmButton: false })
                 .then(() => {
-                    window.location.replace('index.html');
+                    window.location.replace(safeRedirect);
                 });
             } else {
                 Swal.fire('Gagal', res ? res.message : 'Koneksi gagal', 'error');

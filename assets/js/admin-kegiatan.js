@@ -41,11 +41,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 const jenis = (item.jenis_kegiatan || '').toLowerCase();
                 const ket = (item.keterangan || '').toLowerCase();
                 const pic = (item.pic || '').toLowerCase();
-                const waktu = (item.waktu || '').toLowerCase();
+                const waktu = formatWaktuKegiatan(item.waktu, item.tanggal).toLowerCase();
                 const creator = (item.created_by || '').toLowerCase();
                 return jenis.includes(query) || ket.includes(query) || pic.includes(query) || waktu.includes(query) || creator.includes(query);
             });
-            renderTable(filtered);
+            renderTable(filtered, true);
         });
     }
 
@@ -83,13 +83,20 @@ async function loadTableKegiatan() {
     }
 }
 
-function renderTable(data) {
+function renderTable(data, isFiltered = false) {
     const tbody = document.getElementById('tableKegiatanAdminBody');
     if (!tbody) return;
 
     tbody.innerHTML = '';
+    const list = Array.isArray(data) ? data : [];
+    const totalBadge = document.getElementById('adminTotalKegiatanBadge');
+    if (totalBadge) {
+        totalBadge.innerHTML = isFiltered
+            ? `Menampilkan: <span id="adminTotalKegiatanCount">${list.length}</span> dari ${kegiatanData.length} Kegiatan`
+            : `Total: <span id="adminTotalKegiatanCount">${kegiatanData.length}</span> Kegiatan`;
+    }
 
-    if (!data || data.length === 0) {
+    if (list.length === 0) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="7" class="text-center py-4 text-muted">
@@ -100,9 +107,9 @@ function renderTable(data) {
         return;
     }
 
-    data.forEach((item, index) => {
+    list.forEach((item, index) => {
         const no = index + 1;
-        const waktuTeks = item.waktu || (item.tanggal ? formatTanggal(item.tanggal) : '-');
+        const waktuTeks = escapeHtml(formatWaktuKegiatan(item.waktu, item.tanggal));
         const jenis = escapeHtml(item.jenis_kegiatan || '-');
         const keterangan = escapeHtml(item.keterangan || '-');
         const pic = escapeHtml(item.pic || '-');
@@ -164,8 +171,8 @@ function editKegiatan(id) {
 
     isEditMode = true;
     document.getElementById('kegiatanId').value = item.id;
-    document.getElementById('waktu').value = item.waktu || '';
-    document.getElementById('tanggal').value = item.tanggal ? item.tanggal.split('T')[0] : '';
+    document.getElementById('waktu').value = item.waktu ? formatWaktuKegiatan(item.waktu, '') : '';
+    document.getElementById('tanggal').value = toDateInputValue(item.tanggal);
     document.getElementById('jenis_kegiatan').value = item.jenis_kegiatan || '';
     document.getElementById('keterangan').value = item.keterangan || '';
     document.getElementById('pic').value = item.pic || '';

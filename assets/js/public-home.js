@@ -61,7 +61,7 @@ async function loadKegiatanTerbaru() {
     const list = res.data.slice(0, 5);
     let rowsHTML = '';
     list.forEach((item, index) => {
-        const waktuTeks = item.waktu || (item.tanggal ? formatTanggal(item.tanggal) : '-');
+        const waktuTeks = formatWaktuKegiatan(item.waktu, item.tanggal);
         rowsHTML += `
             <tr>
                 <td class="text-center fw-bold" style="width: 50px;">${index + 1}</td>

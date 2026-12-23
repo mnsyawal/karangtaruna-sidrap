@@ -45,38 +45,55 @@
 
     <main class="py-5">
         <div class="container">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
-                <h2 class="fw-bold text-success mb-0">Arsip Persuratan</h2>
-                <div class="input-group" style="max-width: 400px;">
-                    <input type="text" id="searchArsip" class="form-control" placeholder="Cari nomor/perihal surat...">
-                    <button class="btn btn-success" id="btnSearchArsip"><i class="fa-solid fa-search"></i></button>
+            <div id="arsipLockedView" class="card card-custom border-0 shadow-sm p-5 text-center mx-auto d-none" style="max-width: 520px;">
+                <div class="mb-3 text-success">
+                    <i class="fa-solid fa-lock fa-3x"></i>
+                </div>
+                <h3 class="fw-bold mb-2">Halaman Arsip Terbatas</h3>
+                <p class="text-muted mb-4">Halaman arsip persuratan hanya dapat diakses setelah login. Silakan masuk menggunakan akun Anda untuk melihat dokumen arsip.</p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a href="admin/login.html?redirect=../arsip.html" class="btn btn-success fw-bold px-4">
+                        <i class="fa-solid fa-right-to-bracket me-1"></i> Login Sekarang
+                    </a>
+                    <a href="index.html" class="btn btn-outline-secondary fw-semibold px-4">
+                        Kembali ke Beranda
+                    </a>
                 </div>
             </div>
 
-            <div class="card card-custom p-0 border-0 shadow-sm">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>No. Surat</th>
-                                <th>Perihal</th>
-                                <th>Jenis</th>
-                                <th>Tanggal</th>
-                                <th class="text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="arsipContainer">
-                            
-                            <tr>
-                                <td colspan="5" class="text-center py-4">Memuat data arsip...</td>
-                            </tr>
-                        </tbody>
-                    </table>
+            <div id="arsipMainContent" class="d-none">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
+                    <h2 class="fw-bold text-success mb-0">Arsip Persuratan</h2>
+                    <div class="input-group" style="max-width: 400px;">
+                        <input type="text" id="searchArsip" class="form-control" placeholder="Cari nomor/perihal surat...">
+                        <button class="btn btn-success" id="btnSearchArsip"><i class="fa-solid fa-search"></i></button>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="d-flex justify-content-center mt-4">
-                <ul class="pagination" id="paginationArsip"></ul>
+
+                <div class="card card-custom p-0 border-0 shadow-sm">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>No. Surat</th>
+                                    <th>Perihal</th>
+                                    <th>Jenis</th>
+                                    <th>Tanggal</th>
+                                    <th class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="arsipContainer">
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">Memuat data arsip...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-center mt-4">
+                    <ul class="pagination" id="paginationArsip"></ul>
+                </div>
             </div>
         </div>
     </main>

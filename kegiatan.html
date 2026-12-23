@@ -54,7 +54,10 @@
                         <input type="text" id="searchKegiatan" class="form-control border-start-0 ps-0" placeholder="Cari kegiatan, waktu, PIC...">
                     </div>
                 </div>
-                <div class="col-md-7 text-md-end">
+                <div class="col-md-7 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+                    <span class="badge bg-success fs-6 fw-semibold px-3 py-2 shadow-sm" id="totalKegiatanBadge">
+                        <i class="fa-solid fa-calendar-check me-1"></i> Total: <span id="totalKegiatanCount">0</span> Kegiatan
+                    </span>
                     <button class="btn btn-outline-dark fw-bold shadow-sm" onclick="window.print()">
                         <i class="fa-solid fa-print me-1"></i> Cetak Dokumen
                     </button>
@@ -88,6 +91,12 @@
                                 </td>
                             </tr>
                         </tbody>
+                        <tfoot id="tableKegiatanFoot">
+                            <tr class="table-light fw-bold">
+                                <td colspan="3" class="text-end">Total Kegiatan</td>
+                                <td colspan="2" id="totalKegiatanFoot">0 Kegiatan</td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 
